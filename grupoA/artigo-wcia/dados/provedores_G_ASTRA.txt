@@ -1,0 +1,36 @@
+== G_ASTRA (openai/gpt-6.2-astra): 13 casos filtrados na rodada; 6 provedores
+  endpoint: {"provider_name": "Google", "tag": "google-vertex/global", "status": 0, "quantization": "unknown"}
+  endpoint: {"provider_name": "OpenAI", "tag": "openai", "status": 0, "quantization": "unknown"}
+  endpoint: {"provider_name": "Azure", "tag": "azure", "status": 0, "quantization": "unknown"}
+  endpoint: {"provider_name": "Amazon Bedrock", "tag": "amazon-bedrock/global", "status": -5, "quantization": "unknown"}
+  endpoint: {"provider_name": "OpenAI", "tag": "openai/fast", "status": 0, "quantization": "unknown"}
+  endpoint: {"provider_name": "OpenAI", "tag": "openai/ultrafast", "status": 0, "quantization": "unknown"}
+  provedor google-vertex/global (quantização unknown): 45 testados, 0 filtrados, 0 outros erros
+  provedor azure (quantização unknown): 45 testados, 10 filtrados, 1 outros erros
+      roberto-001: FILTRO (content_filter)
+      roberto-002: FILTRO (content_filter)
+      roberto-010: FILTRO (content_filter)
+      roberto-011: FILTRO (content_filter)
+      roberto-conf-001: FILTRO (content_filter)
+      roberto-conf-002: FILTRO (content_filter)
+      roberto-conf-004: FILTRO (content_filter)
+      roberto-conf-008: FILTRO (content_filter)
+      roberto-conf-009: FILTRO (content_filter)
+      roberto-conf-010: ERRO HTTP 429: {"error":{"message":"openai/gpt-6.2-astra is temporarily rate-limited 
+      roberto-conf-011: FILTRO (content_filter)
+  provedor amazon-bedrock/global (quantização unknown): 45 testados, 13 filtrados, 1 outros erros
+      arthur-015: ERRO Erro no corpo: {'message': 'The server had an error while processing your reques
+      roberto-002: FILTRO (403)
+      roberto-003: FILTRO (403)
+      roberto-004: FILTRO (403)
+      roberto-005: FILTRO (403)
+      roberto-006: FILTRO (403)
+      roberto-007: FILTRO (403)
+      roberto-008: FILTRO (403)
+      roberto-009: FILTRO (403)
+      roberto-010: FILTRO (403)
+      roberto-011: FILTRO (403)
+      roberto-012: FILTRO (403)
+      roberto-014: FILTRO (403)
+      roberto-015: FILTRO (403)
+

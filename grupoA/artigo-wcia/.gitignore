@@ -1,0 +1,13 @@
+__pycache__/
+artigo/*.aux
+artigo/*.log
+artigo/*.bbl
+artigo/*.blg
+artigo/*.out
+
+.env
+saidas_piloto/
+output/
+saidas_v1/
+dados/publicos/artifacts_git_origem/
+saidas/

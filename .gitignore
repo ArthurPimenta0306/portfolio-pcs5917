@@ -5,3 +5,6 @@ data/flac_sample/
 .DS_Store
 __pycache__/
 .ipynb_checkpoints/
+
+# Chaves de API: nunca versionar
+.env

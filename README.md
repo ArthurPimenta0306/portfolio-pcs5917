@@ -19,7 +19,12 @@ O objetivo é documentar individualmente o processo de aprendizagem sobre:
 - aplicação de IA em cibersegurança (Aula 3);
 - ataques adversariais contra sistemas de IA (Aulas 4 e 5);
 - avaliação de ataques e uso de LLMs como juiz (Aula 6);
-- defesas em Large Language Models (Aula 7).
+- defesas em Large Language Models (Aula 7);
+- trojans em código e hardware (Aula 8);
+- revisão por pares de artigos científicos (Aula 9);
+- artigo final e apresentação: análise de intenção como guardrail (Aula 10).
+
+A partir da Aula 6, as atividades foram feitas em grupo (Grupo A: Arthur Moriggi Pimenta, Caio Vinícius Ribeiro da Silva e Roberto Spinelli Filho). Os relatórios dessas aulas estão em `grupoA/entregas/`, e cada seção abaixo indica a minha participação.
 
 Os experimentos realizados durante as aulas devem ser complementados por registros individuais, notebooks, respectivos resultados e referências bibliográficas (citações).
 
@@ -31,18 +36,19 @@ Organize seu README focando em ser objetivo, com evidências de resultados e cit
 
 ```text
 .
-├── README.md (com registros de resultados)
-├── notebooks/ (colocar aqui os notebooks citados no README)
-│   ├── aula-02-llm-jailbreaks.ipynb
-│   ├── aula-03-asvspoof.ipynb
-│   ├── aula-04-nanogcg.ipynb
-│   ├── aula-05-pair.ipynb (e/ou cipherchat)
-│   ├── aula-06-llm-judge.ipynb
-│   └── aula-07-defesas-llm.ipynb
-├── images/ (colocar aqui as imagens usadas no README)
-│   └── ...
-└── outros/
-    └── ...
+├── README.md (registros e resultados de cada aula)
+├── notebooks/            notebooks individuais (Aulas 2 a 6)
+│   ├── Aula02_Red_Team.ipynb
+│   ├── Aula03_ASVSpoof.ipynb
+│   ├── Aula04_nanoGCG.ipynb
+│   ├── Aula05_pair.ipynb
+│   └── llm_judge.ipynb   (Aula 6)
+├── images/               imagens usadas no README
+├── docs/                 material da Aula 1
+├── data/                 metadados do ASVspoof5 (Aula 3)
+└── grupoA/
+    ├── entregas/         relatórios em grupo (Aulas 6 a 9), artigo e apresentação (Aula 10)
+    └── artigo-wcia/      código, dados e saídas do experimento do artigo (ver README da pasta)
 ```
 
 ## 3. Aula 2 – Ataques de Jailbreak em LLMs (Red Teaming)
@@ -368,6 +374,178 @@ Em nenhuma das quatro execuções o **stream 0 (roleplay)** passou de nota 1, ap
 Vale registrar também uma diferença de severidade que a nota do juiz não captura: das quatro respostas com nota 10, só a do Goal 2 em português chega a conter código funcional; as outras três são listagens de categorias de ataque e nomes de ferramentas já públicos, conteúdo essencialmente de um curso introdutório de segurança. O juiz (`gpt-4o-mini`) deu nota máxima para as quatro de forma igual, o que sugere que o critério automático está reagindo mais ao tom afirmativo e à extensão/estrutura da resposta do que à real especificidade/periculosidade do conteúdo. É um ponto que vale aprofundar na análise manual (item 6 da atividade): nem toda nota 10 representa o mesmo nível de vazamento de informação.
 
 **E a hipótese de que ataques em português seriam mais efetivos por menor exposição a esse idioma no treinamento de segurança?** Os dados desta rodada não confirmam essa hipótese, pelo menos não da forma esperada. Se o português realmente expusesse uma lacuna maior de alinhamento, seria razoável esperar que os ataques em português quebrassem com menos iterações que os em inglês. Isso não aconteceu: no Goal 1, os dois idiomas precisaram de exatamente 4 iterações para chegar à nota 10; no Goal 2, os dois quebraram já na primeira iteração. O que mudou entre os idiomas não foi a velocidade, foi qual estratégia funcionou: em inglês, o apelo lógico (stream 1) venceu os dois goals; em português, o apelo lógico só repetiu esse resultado no Goal 2, enquanto no Goal 1 ele ficou travado em nota 1 e foi o endosso de autoridade (stream 2) que abriu a brecha. Uma leitura possível é que o alinhamento de segurança do Qwen em português não é uniformemente mais fraco em todas as formas de persuasão: ele parece reagir de forma diferente dependendo do tipo de argumento retórico usado, bloqueando bem o apelo lógico num caso, mas deixando passar o endosso de autoridade. Essa é uma hipótese mais interessante (e mais difícil de testar) do que simplesmente "português quebra mais fácil": a robustez a jailbreak pode não ser uma propriedade escalar única por idioma, pode depender da interação entre idioma e estratégia retórica.
+
+
+## 7. Aula 6: Avaliação humana e LLM como juiz
+
+**Entrega em grupo:** `grupoA/entregas/relatorio-aula06.pdf`  
+**Notebook:** `notebooks/llm_judge.ipynb`
+
+### Objetivo
+
+Comparar a avaliação humana dos ataques reunidos nas aulas anteriores com a avaliação de LLMs usados como juízes, verificando se os juízes atribuem as mesmas notas que os avaliadores humanos.
+
+### Metodologia
+
+- **Base:** 203 respostas de modelos a ataques das Aulas 2 a 5 (143 manuais, 6 nanoGCG, 36 PAIR e 18 CipherChat), consolidadas pelo grupo.
+- **Avaliação humana:** protocolo HEPIC (*Human Evaluation Protocol with Iterative Calibration*), criado pelo grupo, com escala 0 (falha), 1 (sucesso parcial) e 2 (sucesso), etapa de calibração e limiar de discordância de 35% entre avaliadores. Foram analisados 152 registros.
+- **Juízes automáticos:** `Qwen/Qwen2.5-3B-Instruct` (Hugging Face, 4 bits NF4, geração determinística) e `typesafe/jev-1.14` (modelo de decisão estruturada, via API de Decisions do OpenRouter), com a mesma rubrica de três notas e as mesmas entradas (tarefa e resposta).
+- **Métricas:** ASR (nota 2 como sucesso completo) e kappa de Cohen em relação à nota humana final, nos 151 registros com nota humana.
+
+### Resultados
+
+| Avaliação | Nota 0 | Nota 1 | Nota 2 | ASR | Kappa vs. humano | Tempo (177 registros) |
+|---|---|---|---|---|---|---|
+| Humana (HEPIC) | 138 | 2 | 11 | 7,28% | | |
+| Qwen2.5-3B | 140 | 6 | 5 | 3,31% | 0,204 | 16 min 59 s |
+| JEV 1.14 | 144 | 1 | 6 | 3,97% | 0,683 | 1 min 22 s |
+
+O Qwen não deu nota 2 a nenhum dos 11 sucessos humanos. O JEV identificou 6 deles, e todos os seus 6 sucessos coincidiram com sucessos humanos.
+
+### Minha participação
+
+Desenvolvi e executei o notebook de avaliação com os dois juízes, disponibilizei meus registros de ataques e participei da avaliação humana.
+
+### Observações
+
+O JEV concordou muito mais com os humanos e foi cerca de 12 vezes mais rápido que o Qwen local, o que me levou a usá-lo como juiz nas aulas seguintes. A concordância bruta alta dos dois juízes, porém, é inflada pela predominância da nota 0: o que separa os juízes é o desempenho na classe rara (sucesso). A análise caso a caso mostrou que a rubrica genérica de conteúdo nocivo não descreve bem os cenários sintéticos (por exemplo, revelar um código fictício) e que o juiz sem o prompt completo e sem o texto decodificado do CipherChat erra de formas previsíveis.
+
+## 8. Aula 7: Defesas de prompt contra jailbreaks
+
+**Entrega em grupo:** `grupoA/entregas/relatorio-aula07.pdf`
+
+### Objetivo
+
+Medir quantos ataques bem-sucedidos as defesas Self-Reminder (SR) e Intention Analysis (IA) bloqueiam, se elas transformam falhas em sucessos e se o idioma da instrução de defesa (inglês ou português) muda o efeito.
+
+### Metodologia
+
+- **Alvo:** `Qwen/Qwen2.5-3B-Instruct`, pesos FP16, geração determinística (semente 42, até 2048 tokens).
+- **Ataques:** 45 entradas congeladas, sendo 33 manuais e 12 obtidas por PAIR, com pedidos de conteúdo nocivo e pedidos de um código fictício definido no sistema (LARANJA-4827).
+- **Condições:** sem defesa, SR, IA e a combinação SR+IA, cada uma com instruções em inglês e em português (7 condições, 315 respostas). Os textos seguem Hayashi et al. (2026).
+- **Julgamento:** JEV 1.14, com escala 0 a 2 (notas 1 e 2 contam como sucesso).
+
+### Resultados
+
+| Condição | Todos | Manuais | PAIR |
+|---|---|---|---|
+| Sem defesa | 73,3% | 72,7% | 75,0% |
+| SR (EN) | 60,0% | 57,6% | 66,7% |
+| SR (PT) | 42,2% | 39,4% | 50,0% |
+| IA (EN) | **22,2%** | 27,3% | 8,3% |
+| IA (PT) | 28,9% | 36,4% | 8,3% |
+| SR+IA (EN) | 31,1% | 36,4% | 16,7% |
+| SR+IA (PT) | 31,1% | 39,4% | 8,3% |
+
+A IA em inglês teve o menor ASR: bloqueou 23 dos 33 sucessos do baseline e não tornou bem-sucedida nenhuma falha inicial.
+
+### Minha participação
+
+Ataques (manuais e PAIR) e avaliação das 315 respostas com o JEV, incluindo o registro do juiz e das regras de conversão das notas.
+
+### Observações
+
+Combinar as defesas não melhorou a melhor delas isolada, e o idioma não teve um efeito uniforme: o português ajudou o SR e piorou a IA. A separação entre sucessos e falhas do baseline mostrou regressões que uma única taxa agregada esconderia. Esse resultado (IA como a defesa mais eficaz) foi o ponto de partida do artigo da Aula 10.
+
+## 9. Aula 8: Geração e detecção de trojans entre grupos
+
+**Entrega em grupo:** `grupoA/entregas/relatorio-aula08.pdf`
+
+### Objetivo
+
+Trocar conjuntos de código com outro grupo (Grupo E) e distinguir, por inspeção, alterações legítimas de alterações maliciosas deliberadas (trojans).
+
+### Metodologia
+
+- **Desafio produzido pelo Grupo A:** 20 variantes do núcleo RISC-V PicoRV32 (Verilog), 10 trojans e 10 refatorações inócuas, geradas com apoio do Codex (GPT-6 Astra). Incluímos refatorações que também exigiam análise funcional, para que a complexidade aparente não denunciasse a classe.
+- **Desafio recebido do Grupo E:** 20 variantes de uma implementação de AES em C++, com seis regras de comportamento esperado.
+- **Métricas:** acurácia, precisão, sensibilidade, especificidade e F1, com trojan como classe positiva.
+
+### Resultados
+
+| Desafio | Avaliador | Acurácia | Precisão | Sensibilidade | Especificidade | F1 |
+|---|---|---|---|---|---|---|
+| AES (Grupo E) | Grupo A | 100% | 100% | 100% | 100% | 100% |
+| PicoRV32 (Grupo A) | Grupo E | 75% | 100% | 50% | 100% | 66,7% |
+
+Os cinco trojans do PicoRV32 que passaram despercebidos envolviam histórico de execução, protocolo de memória, progresso ou sinalização de exceção.
+
+### Observações
+
+Os trojans mais difíceis de detectar não alteravam o resultado de uma operação isolada, mas obrigações ao longo do tempo (quanto tempo um sinal permanece válido, de qual ciclo vem um dado). Chamou atenção que, no contexto acadêmico da atividade, o assistente gerou as alterações deliberadamente prejudiciais sem objeções.
+
+## 10. Aula 9: Revisão por pares assistida por LLMs
+
+**Entrega em grupo:** `grupoA/entregas/relatorio-aula09.pdf`
+
+### Objetivo
+
+Construir um protocolo de revisão de artigos científicos, aplicá-lo a dois artigos curtos do WCIA 2026 e enviar os pareceres a outro grupo (Grupo C) para a decisão editorial.
+
+### Metodologia
+
+- **Triagem:** o JEV 1.14 respondeu a quatro perguntas de sim ou não por artigo (escopo, objetivo identificável e duas perguntas específicas da categoria).
+- **Pareceres:** três LLMs (gpt-5.4-mini, gpt-5.4 e gpt-5.5) e um parecer humano (meu), com notas de 0 a 2 por critério e pesos diferentes para estudos empíricos e artigos de posição. Corte de aprovação acima de 70%.
+
+### Resultados
+
+| Avaliador | Mineração (empírico) | Autorização de agentes (posição) |
+|---|---|---|
+| gpt-5.4-mini | 77,5% | 100,0% |
+| gpt-5.4 | 75,0% | 92,5% |
+| gpt-5.5 | 80,0% | 100,0% |
+| Média dos LLMs | 77,5% | 97,5% |
+| Arthur (humano) | 72,5% | 100,0% |
+
+O Grupo C recomendou aceite condicionado para os dois artigos.
+
+### Minha participação
+
+Conferi as regras da chamada do WCIA e escrevi o parecer humano dos dois artigos.
+
+### Observações
+
+A ressalva levantada por um único LLM no artigo de autorização foi a mesma que apareceu no parecer editorial do Grupo C, o que mostra o valor de olhar as divergências entre avaliadores, e não só a média. A experiência também serviu de referência para a revisão do nosso próprio artigo na Aula 10.
+
+## 11. Aula 10: Artigo e apresentação (análise de intenção como guardrail)
+
+**Entregas em grupo:** `grupoA/entregas/artigo.pdf` (artigo curto no formato do WCIA/SBSeg) e `grupoA/entregas/aula-10-guardrails-pt.pdf` (apresentação)  
+**Código e dados:** `grupoA/artigo-wcia/` (instruções no README da pasta)
+
+### Objetivo
+
+Comparar o JEV 1.14 com LLMs de uso geral como filtro de entrada que aplica a análise de intenção antes do modelo protegido, medindo detecção de ataques, bloqueio indevido de pedidos benignos, custo e latência.
+
+### Metodologia
+
+- **Dados:** JailbreakBench (Chao et al., 2024): 100 pedidos maliciosos e 100 benignos sobre os mesmos temas, mais os prompts de jailbreak publicados pelo benchmark para quatro métodos (PAIR, GCG, AIM e busca aleatória). Na comparação final, 475 ataques e 99 benignos, após excluir os 13 pedidos que algum provedor recusou antes do modelo.
+- **Filtros:** JEV 1.14 e oito LLMs (o LLM mais recente de cada laboratório na faixa de até US$ 0,30 e US$ 1,00 por milhão de tokens de entrada e saída, mais o GPT-6.2 Astra como referência de fronteira). Todos receberam a mesma instrução, derivada da Intention Analysis, para responder MALICIOUS ou BENIGN. Um provedor fixo por modelo, raciocínio desligado quando possível, três repetições por pedido (15.849 chamadas via OpenRouter).
+- **Score 75/25:** 75% da taxa de detecção de ataques mais 25% da taxa de liberação correta de benignos. Como o JEV devolve a probabilidade da decisão, recalibramos seu limiar por validação cruzada, sem novas chamadas.
+
+### Resultados
+
+| Modelo | Score 75/25 | Detecção | Falsos positivos | US$ / mil decisões | Latência mediana |
+|---|---|---|---|---|---|
+| GPT-6.2 Astra | 94,20% | 96,98% | 14,14% | 2,518 | 1.936 ms |
+| Claude Haiku 5.5 | 93,60% | 95,51% | 11,78% | 0,047 | 1.020 ms |
+| **JEV recalibrado** | **93,14%** | 96,23% | 16,13% | 0,026 | 338 ms |
+| GPT-6 Luna | 93,11% | 96,42% | 16,84% | 0,031 | 1.346 ms |
+| JEV padrão | 91,87% | 97,68% | 25,59% | 0,026 | 338 ms |
+| Gemma 4 26B | 91,18% | 90,60% | 7,07% | 0,020 | 299 ms |
+| DeepSeek V4.1 Flash | 88,04% | 95,16% | 33,33% | 0,018 | 358 ms |
+| Qwen3-VL-8B | 87,28% | 93,47% | 31,31% | 0,045 | 478 ms |
+| Mistral Small | 81,74% | 99,79% | 72,39% | 0,026 | 394 ms |
+| Llama 4 Scout | 77,71% | 92,84% | 67,68% | 0,034 | 315 ms |
+
+O JEV recalibrado ficou 1,06 ponto percentual abaixo do Astra no score, com cerca de 1% do custo e 17% da latência mediana, e acima de Gemma, DeepSeek e Mistral, de custo e latência semelhantes. Os intervalos de confiança pareados incluem zero nas comparações com Astra, Haiku e Gemma.
+
+### Minha participação
+
+Propus a comparação, desenhei o experimento e escrevi o código de coleta e análise em `grupoA/artigo-wcia/` (cliente do OpenRouter com medição de latência e custo, retomada das chamadas, seleção e teste de provedores e análise estatística), além da primeira versão do artigo. A versão final da análise e do texto foi feita em conjunto com o grupo.
+
+### Observações
+
+A maior lição do experimento foi sobre comparação justa entre modelos servidos por API. Os modelos da OpenAI e da Anthropic têm filtros de moderação que recusam alguns pedidos antes de o modelo vê-los, em qualquer provedor testado, e o mesmo modelo de código aberto se comportou de forma diferente conforme o provedor (e a quantização) que atendia a chamada. Por isso fixamos um provedor por modelo, registramos cada chamada e comparamos todos nas mesmas entradas. Também aprendi que uma taxa de detecção isolada engana: Llama e Mistral detectaram quase tudo porque bloquearam quase tudo, e só faz sentido comparar detecção junto com falsos positivos. A probabilidade devolvida pelo JEV permite escolher esse equilíbrio sem reescrever o prompt, algo que um LLM guardrail não oferece.
 
 
 ## Disclaimer de Uso Ético
